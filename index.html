@@ -144,7 +144,7 @@ input[type=range].sl{width:100%;accent-color:var(--g2)}
     <label class="nm">選手名(YouTube検索に使います)<input id="proName" value="Rickie Fowler"></label>
     <div class="slots" id="slots"></div>
     <p class="note" id="nB">登録したお手本と、つけた印はこの端末のブラウザに保存され、次からは自動で使われます。</p>
-    <p class="note">4つの枠には、YouTubeのリッキー・ファウラーの動画が最初から入っています。別の動画にしたいときは、YouTubeのURLを貼って「設定」を押してください(URLに「?t=秒」があればその位置から始まります)。</p>
+    <p class="note">4つの枠には、リッキー・ファウラーのYouTube動画が最初から入っています。アイアン・正面、ドライバーの正面・後方はスイング改造後(2023年)の映像です。アイアン・後方は改造後の映像で埋め込みできるものが見つからなかったため、改造前(2018年)の映像です。別の動画にしたいときは、YouTubeのURLを貼って「設定」を押してください(URLに「?t=秒」があればその位置から始まります)。</p>
     <p class="note">YouTubeのお手本は、YouTubeの利用ルールにより、重ねる・左右反転・お手本の上への描き込み(自分の動画には描けます)が使えず、遅さは¼×までです。これらを使いたいときは、端末に保存した動画ファイルを「ファイルを登録」で入れてください。</p>
   </div>
   <div class="box">
@@ -212,14 +212,16 @@ function lsGet(k){try{return localStorage.getItem(k)}catch(e){return null}}
 function lsSet(k,v){try{localStorage.setItem(k,v)}catch(e){}}
 
 /* YouTube player (same interface as a <video>) */
-const DEF={'iron-front':['__195BaMIGc','2013 アイアン 正面 (GolfswingHD)'],'iron-back':['W5jRWjBe5fE','2018 アイアン 後方 (Luke Kerr-Dineen)'],
-  'driver-front':['udFQur0ZwjI','2018 ドライバー 正面 (Michael John Field)'],'driver-back':['txLTRXEoZmg','2021 ドライバー 後方 (Michael John Field)']};
-const defRec=id=>({id,name:DEF[id][1],yt:{v:DEF[id][0],s:0},marks:{},mir:false,def:true});
+const DEF={'iron-front':['CUZnFM57q0o',0,'2023年7月 改造後 アイアン 正面寄り (EVERY GOLF SWING)'],'iron-back':['W5jRWjBe5fE',0,'2018年 改造前 アイアン 後方 (改造後の後方映像が見つからないため)'],
+  'driver-front':['f4D3rrMbonU',0,'2023年1月 改造後 ドライバー 斜め正面 (Mike\'s 3D Life)'],'driver-back':['Kt-9jJosg48',0,'2023年1月 改造後 ドライバー 後方寄り (Cyrus PGA)']};
+const defRec=id=>({id,name:DEF[id][2],yt:{v:DEF[id][0],s:DEF[id][1]},marks:{},mir:false,def:true});
+const isCurDef=r=>r.def&&r.yt&&r.yt.v===DEF[r.id][0]&&r.yt.s===DEF[r.id][1];
+const WAIT_TXT='お手本(YouTube)を読み込み中です。広告が流れたときは、終わる(またはスキップする)とお手本が使えるようになります。';
 const YT_RATES=[.25,.5,.75,1,1.25,1.5,1.75,2];
 const YTA={p:null,api:false,ready:false,want:null,_req:1,_rate:1,_seek:null,
   get currentTime(){if(!this.ready)return 0;if(this._seek!=null&&this.paused)return this._seek;return this.p.getCurrentTime()},
   set currentTime(t){if(!this.ready)return;this._seek=t;this.p.seekTo(t,true)},
-  get duration(){const d=this.ready?this.p.getDuration():0;return d>0?d:NaN},
+  get duration(){const d=this.ready?this.p.getDuration():0;if(this.stale!=null){if(d===this.stale)return NaN;this.stale=null;renderAll()}return d>0?d:NaN},
   get paused(){if(!this.ready)return true;const s=this.p.getPlayerState();return s!==1&&s!==3},
   get ended(){return this.ready&&this.p.getPlayerState()===0},
   get playbackRate(){return this._req},
@@ -229,9 +231,10 @@ const YTA={p:null,api:false,ready:false,want:null,_req:1,_rate:1,_seek:null,
 function ytLoad(){if(window.YT&&YT.Player)return ytInit();window.onYouTubeIframeAPIReady=ytInit;
   const s=document.createElement('script');s.src='https://www.youtube.com/iframe_api';s.onerror=()=>{$('nB').textContent='YouTubeを読み込めませんでした。通信状況を確認してください。'};document.head.appendChild(s)}
 function ytInit(){YTA.api=true;YTA.p=new YT.Player('ytP',{width:'100%',height:'100%',playerVars:{controls:0,playsinline:1,rel:0,disablekb:1,origin:location.origin},
-  events:{onReady:()=>{YTA.p.mute();if(YTA.want)ytCue()},onStateChange:e=>{
-    if(YTA.priming&&e.data===1){YTA.priming=false;YTA.p.pauseVideo();YTA.ready=true;YTA.p.setPlaybackRate(YTA._rate);YTA.currentTime=YTA.want.s||0;$('cB').classList.add('has');$('ytWait').hidden=true;syncF(true);renderAll()}}}})}
-function ytCue(){const w=YTA.want;if(!w||!YTA.p||!YTA.p.loadVideoById)return;YTA.ready=false;YTA.priming=true;$('ytWait').hidden=false;YTA.p.mute();YTA.p.loadVideoById({videoId:w.v,startSeconds:w.s||0})}
+  events:{onReady:()=>{YTA.p.mute();if(YTA.want)ytCue()},onError:e=>{YTA.priming=false;YTA.ready=false;const w=$('ytWait');w.hidden=false;w.textContent=(e.data===101||e.data===150)?'この動画は投稿者の設定により、YouTube以外のサイトでは再生できません。別の動画のURLを設定してください。':'この動画を再生できませんでした(エラー'+e.data+')。URLを確認してください。'},onStateChange:e=>{
+    if(YTA.priming&&(e.data===-1||e.data===3||e.data===5))YTA.seen=true;
+    if(YTA.priming&&YTA.seen&&e.data===1&&YTA.want&&(YTA.p.getVideoData()||{}).video_id===YTA.want.v){YTA.priming=false;YTA.p.pauseVideo();YTA.ready=true;YTA.p.setPlaybackRate(YTA._rate);YTA.currentTime=YTA.want.s||0;$('cB').classList.add('has');$('ytWait').hidden=true;syncF(true);renderAll()}}}})}
+function ytCue(){const w=YTA.want;if(!w||!YTA.p||!YTA.p.loadVideoById)return;YTA.stale=null;try{const cur=(YTA.p.getVideoData()||{}).video_id,d=YTA.p.getDuration();if(cur&&cur!==w.v&&d>0)YTA.stale=d}catch(e){}YTA.ready=false;YTA.seen=false;try{YTA.p.stopVideo()}catch(e){}YTA.priming=true;$('ytWait').hidden=false;$('ytWait').textContent=WAIT_TXT;YTA.p.mute();YTA.p.loadVideoById({videoId:w.v,startSeconds:w.s||0})}
 function useYT(yt){S.B.v=YTA;S.B.url='yt:'+yt.v;vB.removeAttribute('src');vB.load();$('cB').classList.add('yt');$('cB').classList.remove('has');stage.classList.add('yt');
   YTA.want=yt;if(!YTA.api)ytLoad();else ytCue()}
 function noYT(){if(S.B.v===YTA){YTA.pause();YTA.want=null;YTA.ready=false;YTA.priming=false}$('ytWait').hidden=true;S.B.v=vB;$('cB').classList.remove('yt');stage.classList.remove('yt')}
@@ -408,7 +411,7 @@ function renderAll(){
   const sl=lsGet('swingcmp.slot');if(SL.some(x=>x[0]===sl))S.slot=sl;const nm=lsGet('swingcmp.name');if(nm)$('proName').value=nm;
   renderAll();requestAnimationFrame(tick);
   db=await openDB();for(const r of await allPros())if(SL.some(x=>x[0]===r.id))S.recs[r.id]=r;
-  for(const[id]of SL)if(!S.recs[id])S.recs[id]=defRec(id);
+  for(const[id]of SL)if(!S.recs[id]||(S.recs[id].def&&!isCurDef(S.recs[id])))S.recs[id]=defRec(id);
   if(S.recs[S.slot])useRec(S.recs[S.slot]);else renderAll();
   if(!db)$('nB').textContent='この環境ではお手本を保存できないため、開くたびに登録が必要です。'})();
 }
