@@ -98,6 +98,7 @@ input[type=range].sl{width:100%;accent-color:var(--g2)}
   <div class="cell" id="cB"><video id="vB" muted playsinline preload="auto"></video><div id="ytBox"><div id="ytP"></div></div><span class="tag" id="tagB">お手本</span><div class="empty" id="emptyB">お手本の動画がまだありません</div></div>
   <canvas id="ink"></canvas>
 </div>
+<p class="warn" id="ytWait" hidden style="padding:6px 16px;background:var(--card)">お手本(YouTube)を読み込み中です。広告が流れたときは、終わる(またはスキップする)とお手本が使えるようになります。</p>
 <div class="bar">
   <input type="range" id="scrub" min="0" max="1000" value="0" aria-label="再生位置">
   <div id="ticks"></div>
@@ -229,11 +230,11 @@ function ytLoad(){if(window.YT&&YT.Player)return ytInit();window.onYouTubeIframe
   const s=document.createElement('script');s.src='https://www.youtube.com/iframe_api';s.onerror=()=>{$('nB').textContent='YouTubeを読み込めませんでした。通信状況を確認してください。'};document.head.appendChild(s)}
 function ytInit(){YTA.api=true;YTA.p=new YT.Player('ytP',{width:'100%',height:'100%',playerVars:{controls:0,playsinline:1,rel:0,disablekb:1,origin:location.origin},
   events:{onReady:()=>{YTA.p.mute();if(YTA.want)ytCue()},onStateChange:e=>{
-    if(YTA.priming&&e.data===1){YTA.priming=false;YTA.p.pauseVideo();YTA.ready=true;YTA.p.setPlaybackRate(YTA._rate);YTA.currentTime=YTA.want.s||0;$('cB').classList.add('has');syncF(true);renderAll()}}}})}
-function ytCue(){const w=YTA.want;if(!w||!YTA.p||!YTA.p.loadVideoById)return;YTA.ready=false;YTA.priming=true;YTA.p.mute();YTA.p.loadVideoById({videoId:w.v,startSeconds:w.s||0})}
+    if(YTA.priming&&e.data===1){YTA.priming=false;YTA.p.pauseVideo();YTA.ready=true;YTA.p.setPlaybackRate(YTA._rate);YTA.currentTime=YTA.want.s||0;$('cB').classList.add('has');$('ytWait').hidden=true;syncF(true);renderAll()}}}})}
+function ytCue(){const w=YTA.want;if(!w||!YTA.p||!YTA.p.loadVideoById)return;YTA.ready=false;YTA.priming=true;$('ytWait').hidden=false;YTA.p.mute();YTA.p.loadVideoById({videoId:w.v,startSeconds:w.s||0})}
 function useYT(yt){S.B.v=YTA;S.B.url='yt:'+yt.v;vB.removeAttribute('src');vB.load();$('cB').classList.add('yt');$('cB').classList.remove('has');stage.classList.add('yt');
   YTA.want=yt;if(!YTA.api)ytLoad();else ytCue()}
-function noYT(){if(S.B.v===YTA){YTA.pause();YTA.want=null;YTA.ready=false}S.B.v=vB;$('cB').classList.remove('yt');stage.classList.remove('yt')}
+function noYT(){if(S.B.v===YTA){YTA.pause();YTA.want=null;YTA.ready=false;YTA.priming=false}$('ytWait').hidden=true;S.B.v=vB;$('cB').classList.remove('yt');stage.classList.remove('yt')}
 function parseYT(u){u=String(u).trim();const m=u.match(/(?:youtu\.be\/|[?&]v=|\/shorts\/|\/embed\/|\/live\/)([\w-]{11})/)||u.match(/^([\w-]{11})$/);if(!m)return null;
   let s=0;const t=u.match(/[?&](?:t|start)=([\dhms]+)/);if(t){const x=t[1];if(/^\d+$/.test(x))s=+x;else{const g=k=>{const r=x.match(new RegExp('(\\d+)'+k));return r?+r[1]:0};s=g('h')*3600+g('m')*60+g('s')}}
   return{v:m[1],s}}
