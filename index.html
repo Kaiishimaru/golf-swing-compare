@@ -4,6 +4,10 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>スイング比較</title>
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#1d7a3a">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
 <meta name="claude:search" content="ゴルフスイングの動画を2本読み込み、自分とお手本の動画を左右に並べたり重ねたりして比べるツール。アドレス・トップ・インパクト・フィニッシュに印をつけてタイミングをそろえ、スロー再生やコマ送り、線や角度の描き込みができる。黒い画面に芝の緑と黄色のアクセント。スイング解析アプリ、ビデオ比較ツール。">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Zen+Kaku+Gothic+New:wght@500;700&display=swap" rel="stylesheet">
@@ -238,13 +242,13 @@ const YTA={p:null,api:false,ready:false,want:null,_req:1,_rate:1,_seek:null,
   play(){if(this.ready){this._seek=null;this.p.playVideo()}return Promise.resolve()},
   pause(){if(this.ready)this.p.pauseVideo()}};
 function ytLoad(){if(window.YT&&YT.Player)return ytInit();window.onYouTubeIframeAPIReady=ytInit;
-  const s=document.createElement('script');s.src='https://www.youtube.com/iframe_api';s.onerror=()=>{$('nB').textContent='YouTubeを読み込めませんでした。通信状況を確認してください。'};document.head.appendChild(s)}
+  const s=document.createElement('script');s.src='https://www.youtube.com/iframe_api';s.onerror=()=>{const t=navigator.onLine?'YouTubeを読み込めませんでした。通信状況を確認してください。':'オフラインのため、YouTubeのお手本は使えません。「ファイルを登録」で入れたお手本と自分の動画は使えます。';$('nB').textContent=t;$('ytWait').hidden=false;$('ytWait').textContent=t;window.__ytFail=true};document.head.appendChild(s)}
 function ytInit(){YTA.api=true;YTA.p=new YT.Player('ytP',{width:'100%',height:'100%',playerVars:{controls:0,playsinline:1,rel:0,disablekb:1,origin:location.origin},
   events:{onReady:()=>{YTA.p.mute();if(YTA.want)ytCue()},onError:e=>{YTA.priming=false;YTA.ready=false;const w=$('ytWait');w.hidden=false;w.textContent=(e.data===101||e.data===150)?'この動画は投稿者の設定により、YouTube以外のサイトでは再生できません。別の動画のURLを設定してください。':'この動画を再生できませんでした(エラー'+e.data+')。URLを確認してください。'},onStateChange:e=>{
     if(YTA.priming&&(e.data===-1||e.data===3||e.data===5))YTA.seen=true;
     if(YTA.priming&&YTA.seen&&e.data===1&&YTA.want&&(YTA.p.getVideoData()||{}).video_id===YTA.want.v){YTA.priming=false;YTA.p.pauseVideo();YTA.ready=true;YTA.p.setPlaybackRate(YTA._rate);YTA.currentTime=YTA.want.s||0;$('cB').classList.add('has');$('ytWait').hidden=true;syncF(true);renderAll()}}}})}
 function ytCue(){const w=YTA.want;if(!w||!YTA.p||!YTA.p.loadVideoById)return;try{if(YTA.ready&&(YTA.p.getVideoData()||{}).video_id===w.v){YTA.priming=false;YTA.stale=null;YTA.p.pauseVideo();YTA.currentTime=w.s||0;$('cB').classList.add('has');$('ytWait').hidden=true;syncF(true);renderAll();return}}catch(e){}YTA.stale=null;try{const cur=(YTA.p.getVideoData()||{}).video_id,d=YTA.p.getDuration();if(cur&&cur!==w.v&&d>0)YTA.stale=d}catch(e){}YTA.ready=false;YTA.seen=false;try{YTA.p.stopVideo()}catch(e){}YTA.priming=true;$('ytWait').hidden=false;$('ytWait').textContent=WAIT_TXT;YTA.p.mute();YTA.p.loadVideoById({videoId:w.v,startSeconds:w.s||0})}
-function useYT(yt){S.B.v=YTA;S.B.url='yt:'+yt.v;vB.removeAttribute('src');vB.load();$('cB').classList.add('yt');$('cB').classList.remove('has');stage.classList.add('yt');
+function useYT(yt){if(window.__ytFail&&!YTA.api){window.__ytFail=false}S.B.v=YTA;S.B.url='yt:'+yt.v;vB.removeAttribute('src');vB.load();$('cB').classList.add('yt');$('cB').classList.remove('has');stage.classList.add('yt');
   YTA.want=yt;if(!YTA.api)ytLoad();else ytCue()}
 function noYT(){if(S.B.v===YTA){YTA.pause();YTA.want=null;YTA.ready=false;YTA.priming=false}$('ytWait').hidden=true;S.B.v=vB;$('cB').classList.remove('yt');stage.classList.remove('yt')}
 function parseYT(u){u=String(u).trim();const m=u.match(/(?:youtu\.be\/|[?&]v=|\/shorts\/|\/embed\/|\/live\/)([\w-]{11})/)||u.match(/^([\w-]{11})$/);if(!m)return null;
@@ -420,6 +424,10 @@ function renderAll(){
   stage.style.touchAction=drawOn||(S.tab==='cmp'&&S.lay==='over')?'none':'';
   $('loop').checked=S.loop;$('fps').value=S.fps;$('tempo').checked=S.tempo;$('mA').checked=S.A.mir;$('mB').checked=S.B.mir;
   xf();ui();fit()}
+
+/* offline (PWA) */
+if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});
+window.addEventListener('online',()=>{if(S.B.v===YTA&&!YTA.api)ytLoad()});
 
 /* start */
 (async()=>{const r=+lsGet('swingcmp.rate');if([.1,.25,.5,1].includes(r))S.rate=r;const f=+lsGet('swingcmp.fps');if([30,60,120].includes(f))S.fps=f;
