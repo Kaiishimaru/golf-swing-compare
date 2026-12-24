@@ -78,6 +78,13 @@ input[type=range].sl{width:100%;accent-color:var(--g2)}
 .slot b{font-size:16px}
 .slot span{font-size:13px;color:var(--mut)}
 .slot a{font-size:14px;color:var(--g2)}
+.drawbar{margin-top:8px;gap:6px}
+.dl{font-size:15px}
+.drawbar .seg button{min-width:0;padding:0 10px}
+.cols{display:inline-flex;gap:6px}
+.cols button{width:36px;min-height:36px;height:36px;padding:0;border-radius:50%;background:var(--c);border:2px solid var(--line)}
+.cols button[aria-pressed=true]{outline:3px solid var(--g2);outline-offset:2px}
+#toolNote{margin-top:4px}
 #ytBox{position:absolute;inset:0;display:none;background:#000}
 #ytBox iframe{width:100%;height:100%;border:0;display:block}
 #cB.yt #ytBox{display:block}
@@ -117,6 +124,13 @@ input[type=range].sl{width:100%;accent-color:var(--g2)}
     <label class="chk"><input type="checkbox" id="loop" checked>くり返し</label>
     <select id="fps" aria-label="コマ送りの単位"><option value="30">1コマ=1/30秒</option><option value="60">1コマ=1/60秒</option><option value="120">1コマ=1/120秒</option></select>
   </div>
+  <div class="row drawbar">
+    <b class="dl">描く</b>
+    <div class="seg" id="toolSeg" aria-label="描き込みの道具"><button data-v="none">なし</button><button data-v="line">線</button><button data-v="ang">角度</button><button data-v="circ">円</button><button data-v="pen">手書き</button></div>
+    <div class="cols" id="colSeg" aria-label="線の色"><button data-v="#ffd400" style="--c:#ffd400" aria-label="黄"></button><button data-v="#ff4d4d" style="--c:#ff4d4d" aria-label="赤"></button><button data-v="#33d6ff" style="--c:#33d6ff" aria-label="水色"></button><button data-v="#ffffff" style="--c:#ffffff" aria-label="白"></button></div>
+    <button id="undo" class="sm">1つ戻す</button><button id="clr" class="sm">全部消す</button>
+  </div>
+  <p class="note" id="toolNote" hidden></p>
 </div>
 
 <div class="tabs" role="tablist">
@@ -181,11 +195,6 @@ input[type=range].sl{width:100%;accent-color:var(--g2)}
     <label class="chk"><input type="checkbox" id="mA">自分を左右反転</label>
     <label class="chk"><input type="checkbox" id="mB">お手本を左右反転</label>
   </div>
-  <div class="box">
-    <div class="row"><h2>描き込み</h2><div class="seg" id="toolSeg"><button data-v="none">なし</button><button data-v="line">線</button><button data-v="ang">角度</button><button data-v="circ">円</button></div></div>
-    <p class="note" id="toolNote">線:ドラッグで引く。角度:3点を順にタップ(2点目が角の頂点)。円:中心からドラッグ。</p>
-    <div class="row"><button id="undo">1つ戻す</button><button id="clr">全部消す</button></div>
-  </div>
 </section>
 </div>
 
@@ -195,7 +204,7 @@ const $=id=>document.getElementById(id);
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const PH=[['addr','アドレス','#6aa9ff'],['top','トップ','#ffd400'],['imp','インパクト','#ff6a5e'],['fin','フィニッシュ','#c49cff']];
 const vA=$('vA'),vB=$('vB'),stage=$('stage'),ink=$('ink');
-const S={tab:'load',solo:'A',lay:'side',rate:.5,loop:true,tempo:true,fps:30,op:.5,sc:1,tx:0,ty:0,tool:'none',shapes:[],draft:null,recs:{},slot:'iron-front',
+const S={tab:'load',solo:'A',lay:'side',rate:.5,loop:true,tempo:true,fps:30,op:.5,sc:1,tx:0,ty:0,tool:'none',color:'#ffd400',shapes:[],draft:null,recs:{},slot:'iron-front',
   A:{v:vA,url:null,marks:{},mir:false},B:{v:vB,url:null,marks:{},mir:false,rec:null}};
 let playing=false,scrubbing=false,db=null;
 const IC_PLAY='<svg width="22" height="22" viewBox="0 0 22 22" aria-hidden="true"><path d="M6 3l13 8-13 8z" fill="currentColor"/></svg>';
@@ -332,7 +341,8 @@ $('sc').oninput=e=>{S.sc=e.target.value/100;xf()};
 $('posReset').onclick=()=>{S.tx=S.ty=0;S.sc=1;$('sc').value=100;xf()};
 $('mA').onchange=e=>{S.A.mir=e.target.checked;xf()};
 $('mB').onchange=e=>{S.B.mir=e.target.checked;saveB();xf()};
-$('toolSeg').onclick=e=>{const b=e.target.closest('button');if(!b)return;S.tool=b.dataset.v;S.draft=null;draw();renderAll()};
+$('toolSeg').onclick=e=>{const b=e.target.closest('button');if(!b)return;S.tool=b.dataset.v;S.draft=null;if(S.tool!=='none'&&playing)pause();draw();renderAll()};
+$('colSeg').onclick=e=>{const b=e.target.closest('button');if(!b)return;S.color=b.dataset.v;lsSet('swingcmp.color',S.color);renderAll()};
 $('undo').onclick=()=>{if(S.draft)S.draft=null;else S.shapes.pop();draw()};
 $('clr').onclick=()=>{S.shapes=[];S.draft=null;draw()};
 $('phs').onclick=e=>{const b=e.target.closest('button');if(!b)return;const o=S[S.solo];if(!o.url)return;pause();o.marks[b.dataset.k]=o.v.currentTime;if(S.solo==='B')saveB();renderAll()};
@@ -356,15 +366,16 @@ function fit(){const r=ink.parentElement.getBoundingClientRect(),d=devicePixelRa
 const stageRO=new ResizeObserver(fit);stageRO.observe(stage);
 function pt(e){const r=ink.getBoundingClientRect();return[(e.clientX-r.left)/r.width,(e.clientY-r.top)/r.height]}
 ink.addEventListener('pointerdown',e=>{if(S.tool==='none')return;e.preventDefault();const p=pt(e);
-  if(S.tool==='ang'){if(!S.draft)S.draft={k:'ang',p:[p]};else S.draft.p.push(p);if(S.draft.p.length===3){S.shapes.push(S.draft);S.draft=null}draw();return}
-  S.draft={k:S.tool,p:[p,p]};ink.setPointerCapture(e.pointerId);draw()});
-ink.addEventListener('pointermove',e=>{if(S.draft&&S.draft.k!=='ang'){S.draft.p[1]=pt(e);draw()}});
-ink.addEventListener('pointerup',()=>{if(S.draft&&S.draft.k!=='ang'){const[a,b]=S.draft.p;if(Math.hypot(a[0]-b[0],a[1]-b[1])>.01)S.shapes.push(S.draft);S.draft=null;draw()}});
+  if(S.tool==='ang'){if(!S.draft)S.draft={k:'ang',c:S.color,p:[p]};else S.draft.p.push(p);if(S.draft.p.length===3){S.shapes.push(S.draft);S.draft=null}draw();return}
+  S.draft={k:S.tool,c:S.color,p:S.tool==='pen'?[p]:[p,p]};ink.setPointerCapture(e.pointerId);draw()});
+ink.addEventListener('pointermove',e=>{if(!S.draft||S.draft.k==='ang')return;const p=pt(e);if(S.draft.k==='pen'){const l=S.draft.p[S.draft.p.length-1];if(Math.hypot(p[0]-l[0],p[1]-l[1])>.003)S.draft.p.push(p)}else S.draft.p[1]=p;draw()});
+for(const ev of['pointerup','pointercancel'])ink.addEventListener(ev,()=>{if(S.draft&&S.draft.k!=='ang'){const q=S.draft.p,a=q[0],b=q[q.length-1];if(q.length>2||Math.hypot(a[0]-b[0],a[1]-b[1])>.01)S.shapes.push(S.draft);S.draft=null;draw()}});
 function draw(){const c=ink.getContext('2d'),W=ink.width,H=ink.height,d=devicePixelRatio||1;c.clearRect(0,0,W,H);
   c.lineCap='round';c.lineJoin='round';c.font=`700 ${16*d}px sans-serif`;
   const P=p=>[p[0]*W,p[1]*H];const all=S.draft?[...S.shapes,S.draft]:S.shapes;
-  for(const s of all){const q=s.p.map(P);c.lineWidth=3*d;c.strokeStyle=c.fillStyle='#ffd400';c.beginPath();
-    if(s.k==='line'){c.moveTo(q[0][0],q[0][1]);c.lineTo(q[1][0],q[1][1]);c.stroke()}
+  for(const s of all){const q=s.p.map(P);c.lineWidth=3*d;c.strokeStyle=c.fillStyle=s.c||'#ffd400';c.beginPath();
+    if(s.k==='pen'){c.moveTo(q[0][0],q[0][1]);for(const x of q.slice(1))c.lineTo(x[0],x[1]);c.stroke()}
+    else if(s.k==='line'){c.moveTo(q[0][0],q[0][1]);c.lineTo(q[1][0],q[1][1]);c.stroke()}
     else if(s.k==='circ'){c.arc(q[0][0],q[0][1],Math.hypot(q[1][0]-q[0][0],q[1][1]-q[0][1]),0,Math.PI*2);c.stroke()}
     else{c.moveTo(q[0][0],q[0][1]);for(const x of q.slice(1))c.lineTo(x[0],x[1]);c.stroke();
       for(const x of q){c.beginPath();c.arc(x[0],x[1],5*d,0,Math.PI*2);c.fill()}
@@ -401,14 +412,18 @@ function renderAll(){
   for(const id of['ytNote','ytNote2']){$(id).hidden=!yt;$(id).textContent=ytTxt}
   placeInk();
   $('overCtl').hidden=S.lay!=='over';
-  const drawOn=S.tab==='cmp'&&S.tool!=='none';ink.style.pointerEvents=drawOn?'auto':'none';
+  press('colSeg',S.color);
+  $('toolNote').hidden=S.tool==='none';
+  $('toolNote').textContent={line:'動画の上をドラッグして線を引きます。',ang:'3点を順にタップします(2点目が角の頂点)。角度が表示されます。',circ:'円の中心からドラッグします。',pen:'指でなぞって自由に描きます。'}[S.tool]||'';
+  if(S.tool!=='none'&&isYT())$('toolNote').textContent+='お手本がYouTube動画のときは、自分の動画の上にだけ描けます。';
+  const drawOn=S.tool!=='none';ink.style.pointerEvents=drawOn?'auto':'none';
   stage.style.touchAction=drawOn||(S.tab==='cmp'&&S.lay==='over')?'none':'';
   $('loop').checked=S.loop;$('fps').value=S.fps;$('tempo').checked=S.tempo;$('mA').checked=S.A.mir;$('mB').checked=S.B.mir;
   xf();ui();fit()}
 
 /* start */
 (async()=>{const r=+lsGet('swingcmp.rate');if([.1,.25,.5,1].includes(r))S.rate=r;const f=+lsGet('swingcmp.fps');if([30,60,120].includes(f))S.fps=f;
-  const sl=lsGet('swingcmp.slot');if(SL.some(x=>x[0]===sl))S.slot=sl;const nm=lsGet('swingcmp.name');if(nm)$('proName').value=nm;
+  const sl=lsGet('swingcmp.slot');if(SL.some(x=>x[0]===sl))S.slot=sl;const cl=lsGet('swingcmp.color');if(cl&&/^#[0-9a-f]{6}$/i.test(cl))S.color=cl;const nm=lsGet('swingcmp.name');if(nm)$('proName').value=nm;
   renderAll();requestAnimationFrame(tick);
   db=await openDB();for(const r of await allPros())if(SL.some(x=>x[0]===r.id))S.recs[r.id]=r;
   for(const[id]of SL)if(!S.recs[id]||(S.recs[id].def&&!isCurDef(S.recs[id])))S.recs[id]=defRec(id);
