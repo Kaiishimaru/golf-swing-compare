@@ -242,13 +242,13 @@ const YTA={p:null,api:false,ready:false,want:null,_req:1,_rate:1,_seek:null,
   play(){if(this.ready){this._seek=null;this.p.playVideo()}return Promise.resolve()},
   pause(){if(this.ready)this.p.pauseVideo()}};
 function ytLoad(){if(window.YT&&YT.Player)return ytInit();window.onYouTubeIframeAPIReady=ytInit;
-  const s=document.createElement('script');s.src='https://www.youtube.com/iframe_api';s.onerror=()=>{const t=navigator.onLine?'YouTubeを読み込めませんでした。通信状況を確認してください。':'オフラインのため、YouTubeのお手本は使えません。「ファイルを登録」で入れたお手本と自分の動画は使えます。';$('nB').textContent=t;$('ytWait').hidden=false;$('ytWait').textContent=t;window.__ytFail=true};document.head.appendChild(s)}
+  const s=document.createElement('script');s.src='https://www.youtube.com/iframe_api';s.onerror=()=>{$('nB').textContent='YouTubeを読み込めませんでした。通信状況を確認してください。'};document.head.appendChild(s)}
 function ytInit(){YTA.api=true;YTA.p=new YT.Player('ytP',{width:'100%',height:'100%',playerVars:{controls:0,playsinline:1,rel:0,disablekb:1,origin:location.origin},
   events:{onReady:()=>{YTA.p.mute();if(YTA.want)ytCue()},onError:e=>{YTA.priming=false;YTA.ready=false;const w=$('ytWait');w.hidden=false;w.textContent=(e.data===101||e.data===150)?'この動画は投稿者の設定により、YouTube以外のサイトでは再生できません。別の動画のURLを設定してください。':'この動画を再生できませんでした(エラー'+e.data+')。URLを確認してください。'},onStateChange:e=>{
     if(YTA.priming&&(e.data===-1||e.data===3||e.data===5))YTA.seen=true;
     if(YTA.priming&&YTA.seen&&e.data===1&&YTA.want&&(YTA.p.getVideoData()||{}).video_id===YTA.want.v){YTA.priming=false;YTA.p.pauseVideo();YTA.ready=true;YTA.p.setPlaybackRate(YTA._rate);YTA.currentTime=YTA.want.s||0;$('cB').classList.add('has');$('ytWait').hidden=true;syncF(true);renderAll()}}}})}
 function ytCue(){const w=YTA.want;if(!w||!YTA.p||!YTA.p.loadVideoById)return;try{if(YTA.ready&&(YTA.p.getVideoData()||{}).video_id===w.v){YTA.priming=false;YTA.stale=null;YTA.p.pauseVideo();YTA.currentTime=w.s||0;$('cB').classList.add('has');$('ytWait').hidden=true;syncF(true);renderAll();return}}catch(e){}YTA.stale=null;try{const cur=(YTA.p.getVideoData()||{}).video_id,d=YTA.p.getDuration();if(cur&&cur!==w.v&&d>0)YTA.stale=d}catch(e){}YTA.ready=false;YTA.seen=false;try{YTA.p.stopVideo()}catch(e){}YTA.priming=true;$('ytWait').hidden=false;$('ytWait').textContent=WAIT_TXT;YTA.p.mute();YTA.p.loadVideoById({videoId:w.v,startSeconds:w.s||0})}
-function useYT(yt){if(window.__ytFail&&!YTA.api){window.__ytFail=false}S.B.v=YTA;S.B.url='yt:'+yt.v;vB.removeAttribute('src');vB.load();$('cB').classList.add('yt');$('cB').classList.remove('has');stage.classList.add('yt');
+function useYT(yt){S.B.v=YTA;S.B.url='yt:'+yt.v;vB.removeAttribute('src');vB.load();$('cB').classList.add('yt');$('cB').classList.remove('has');stage.classList.add('yt');
   YTA.want=yt;if(!YTA.api)ytLoad();else ytCue()}
 function noYT(){if(S.B.v===YTA){YTA.pause();YTA.want=null;YTA.ready=false;YTA.priming=false}$('ytWait').hidden=true;S.B.v=vB;$('cB').classList.remove('yt');stage.classList.remove('yt')}
 function parseYT(u){u=String(u).trim();const m=u.match(/(?:youtu\.be\/|[?&]v=|\/shorts\/|\/embed\/|\/live\/)([\w-]{11})/)||u.match(/^([\w-]{11})$/);if(!m)return null;
