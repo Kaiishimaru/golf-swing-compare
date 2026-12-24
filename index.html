@@ -160,6 +160,8 @@ input[type=range].sl{width:100%;accent-color:var(--g2)}
   <div class="box">
     <h2>お手本</h2>
     <label class="nm">選手名(YouTube検索に使います)<input id="proName" value="Rickie Fowler"></label>
+    <div class="row"><label class="btn pri">まとめて登録(動画ファイルを複数選ぶ)<input type="file" accept="video/*" multiple id="fBulk"></label></div>
+    <p class="note">ファイル名に「アイアン/ドライバー」と「正面/後方」が入っていれば、自動でその枠に入ります(例: アイアン_正面.mp4)。</p>
     <div class="slots" id="slots"></div>
     <p class="note" id="nB">登録したお手本と、つけた印はこの端末のブラウザに保存され、次からは自動で使われます。</p>
     <p class="note">4つの枠には、リッキー・ファウラーのYouTube動画が最初から入っています。どれもスイング改造後(2023年)の映像です。アイアンの2枠はPGA TOURの解説動画の一部から始まります。別の動画にしたいときは、YouTubeのURLを貼って「設定」を押してください(URLに「?t=秒」があればその位置から始まります)。</p>
@@ -280,6 +282,10 @@ function renderSlots(){const q=$('proName').value.trim()||'Rickie Fowler';
     ${r&&!r.def?`<button class="sm" data-def="${id}">最初のお手本に戻す</button>`:''}
     <a href="https://www.youtube.com/results?search_query=${encodeURIComponent(q+' '+k+' slow motion')}" target="_blank" rel="noopener">YouTubeで探す</a>
     ${r&&r.yt?`<a href="https://www.youtube.com/watch?v=${esc(r.yt.v)}" target="_blank" rel="noopener">この動画をYouTubeで開く</a>`:''}</div>`}).join('')}
+$('fBulk').onchange=async e=>{const fs=[...e.target.files];e.target.value='';if(!fs.length)return;const ok=[],ng=[];
+  for(const f of fs){const n=f.name||'';const c=/ドライバー|driver/i.test(n)?'driver':/アイアン|iron/i.test(n)?'iron':null;const v=/正面|front|face/i.test(n)?'front':/後方|back|dtl|down/i.test(n)?'back':null;
+    if(!c||!v){ng.push(n);continue}const id=c+'-'+v;const rec={id,name:n.replace(/\.[^.]+$/,''),blob:f,marks:{},mir:false};S.recs[id]=rec;await putPro(rec);ok.push(slotName(id))}
+  $('nB').textContent=(ok.length?ok.join('、')+' に登録しました。':'')+(ng.length?' 枠が分からなかったファイル: '+ng.join('、'):'');S.slot=S.slot||'iron-front';const cur=S.slot;S.slot=null;pickSlot(cur)};
 $('slots').addEventListener('change',async e=>{const id=e.target.dataset.s,f=e.target.files&&e.target.files[0];if(!id||!f)return;
   const rec={id,name:(f.name||'お手本').replace(/\.[^.]+$/,''),blob:f,marks:{},mir:false};S.recs[id]=rec;
   const ok=await putPro(rec);$('nB').textContent=ok?slotName(id)+'のお手本を保存しました。':'この環境では保存できないため、開くたびに登録が必要です。';
