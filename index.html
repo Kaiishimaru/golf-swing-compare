@@ -89,6 +89,9 @@ input[type=range].sl{width:100%;accent-color:var(--g2)}
 .cols button{width:36px;min-height:36px;height:36px;padding:0;border-radius:50%;background:var(--c);border:2px solid var(--line)}
 .cols button[aria-pressed=true]{outline:3px solid var(--g2);outline-offset:2px}
 #toolNote{margin-top:4px}
+#ask{position:fixed;left:8px;right:8px;bottom:8px;z-index:30;max-width:640px;margin:0 auto;background:var(--card);border:2px solid var(--g2);border-radius:12px;padding:12px 14px;box-shadow:0 6px 24px rgba(0,0,0,.35);display:grid;gap:10px}
+#ask[hidden]{display:none}
+#askT{margin:0;font-size:15px}
 #ytBox{position:absolute;inset:0;display:none;background:#000}
 #ytBox iframe{width:100%;height:100%;border:0;display:block}
 #cB.yt #ytBox{display:block}
@@ -143,6 +146,7 @@ input[type=range].sl{width:100%;accent-color:var(--g2)}
   <button role="tab" data-t="cmp">3 比べる</button>
 </div>
 
+<div id="ask" hidden><p id="askT"></p><div class="row" id="askB"></div></div>
 <section class="panel" id="p-load">
   <div class="box">
     <h2>自分のスイング</h2>
@@ -150,26 +154,38 @@ input[type=range].sl{width:100%;accent-color:var(--g2)}
       <div class="seg" id="clubSeg" aria-label="クラブ"><button data-v="iron">アイアン</button><button data-v="driver">ドライバー</button></div>
       <div class="seg" id="viewSeg" aria-label="撮影の向き"><button data-v="front">正面</button><button data-v="back">後方</button></div>
     </div>
-    <p class="note">選んだクラブと向きに合うお手本が、自動で比較相手になります。</p>
+    <p class="note">選んだクラブと向きの「自分の動画」と「お手本」がセットで表示されます。下のボタンで登録すると、いま選んでいる枠(<b id="curSlotName"></b>)に保存されます。</p>
     <div class="row">
-      <label class="btn pri">撮影する<input type="file" accept="video/*" capture="environment" id="fA1"></label>
-      <label class="btn">保存済みの動画を選ぶ<input type="file" accept="video/*" id="fA2"></label>
+      <label class="btn pri">撮影して登録<input type="file" accept="video/*" capture="environment" id="fA1"></label>
+      <label class="btn">ギャラリーから登録<input type="file" accept="video/*" id="fA2"></label>
+      <label class="btn">ファイル(ドライブ)から登録<input type="file" id="fA3"></label>
+      <label class="btn">まとめて登録<input type="file" multiple id="fAbulk"></label>
     </div>
-    <p class="note" id="nA">まだ読み込んでいません。</p>
+    <p class="note">「まとめて登録」は、ファイル名に「アイアン/ドライバー」と「正面/後方」が入っていれば自動でその枠に入ります。</p>
+    <div class="slots" id="mySlots"></div>
+    <p class="note" id="nA">登録した自分の動画と印は、この端末に保存されます。消したり上書きしたりするときは、必ず確認が出ます。</p>
   </div>
   <div class="box">
     <h2>お手本</h2>
     <label class="nm">選手名(YouTube検索に使います)<input id="proName" value="Rickie Fowler"></label>
     <div class="row"><label class="btn pri">まとめて登録(動画ファイルを複数選ぶ)<input type="file" multiple id="fBulk"></label></div>
-    <p class="note">選ぶ画面で左上の「≡」メニューから「ドライブ」を選ぶと、マイドライブのファイルを選べます。ファイル名に「アイアン/ドライバー」と「正面/後方」が入っていれば、自動でその枠に入ります(例: アイアン_正面.mp4)。</p>
+    <p class="note">ファイル名に「アイアン/ドライバー」と「正面/後方」が入っていれば、自動でその枠に入ります(例: アイアン_正面.mp4)。</p>
+    <details class="note"><summary><b>マイドライブの動画が選べないとき</b></summary>
+      <p><b>方法1(おすすめ)ドライブアプリから送る</b>: このアプリをホーム画面に追加(Chromeの「︙」→「アプリをインストール」または「ホーム画面に追加」)してから、Googleドライブアプリで動画を長押しして複数選び、「共有」→「スイング比較」を選びます。お手本か自分の動画かを聞かれるので選ぶと登録されます。</p>
+      <p><b>方法2</b>: 選ぶ画面で左上の「≡」→「ドライブ」を選びます(ドライブが出ないときは「≡」の中の「︙」→「その他のアプリ」やドライブアプリの設定を確認)。</p>
+      <p><b>方法3</b>: ドライブアプリで動画を「ダウンロード」してから、このボタンで「ダウンロード」フォルダの動画を選びます。</p></details>
     <div class="slots" id="slots"></div>
     <p class="note" id="nB">登録したお手本と、つけた印はこの端末のブラウザに保存され、次からは自動で使われます。</p>
     <p class="note">4つの枠には、リッキー・ファウラーのYouTube動画が最初から入っています。どれもスイング改造後(2023年)の映像です。アイアンの2枠はPGA TOURの解説動画の一部から始まります。別の動画にしたいときは、YouTubeのURLを貼って「設定」を押してください(URLに「?t=秒」があればその位置から始まります)。</p>
     <p class="note">YouTubeのお手本は、YouTubeの利用ルールにより、重ねる・左右反転・お手本の上への描き込み(自分の動画には描けます)が使えず、遅さは¼×までです。これらを使いたいときは、端末に保存した動画ファイルを「ファイルを登録」で入れてください。</p>
   </div>
   <div class="box">
+    <h2>保存について</h2>
+    <p class="note" id="pNote">確認中…</p>
+  </div>
+  <div class="box">
     <h2>撮り方のコツ</h2>
-    <p class="note">お手本と同じ向き(正面、または飛球線の後方)・同じくらいの距離から、全身が入るように撮ると比べやすくなります。インパクトをはっきり見たいときは、スマホ標準カメラの「スローモーション」で撮ってから「保存済みの動画を選ぶ」で読み込んでください。</p>
+    <p class="note">お手本と同じ向き(正面、または飛球線の後方)・同じくらいの距離から、全身が入るように撮ると比べやすくなります。インパクトをはっきり見たいときは、スマホ標準カメラの「スローモーション」で撮ってから「ギャラリーから登録」で入れてください。</p>
   </div>
 </section>
 
@@ -210,25 +226,49 @@ const $=id=>document.getElementById(id);
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const PH=[['addr','アドレス','#6aa9ff'],['top','トップ','#ffd400'],['imp','インパクト','#ff6a5e'],['fin','フィニッシュ','#c49cff']];
 const vA=$('vA'),vB=$('vB'),stage=$('stage'),ink=$('ink');
-const S={tab:'load',solo:'A',lay:'side',rate:.5,loop:true,tempo:true,fps:30,op:.5,sc:1,tx:0,ty:0,tool:'none',color:'#ffd400',shapes:[],draft:null,recs:{},slot:'iron-front',
-  A:{v:vA,url:null,marks:{},mir:false},B:{v:vB,url:null,marks:{},mir:false,rec:null}};
+const S={tab:'load',solo:'A',lay:'side',rate:.5,loop:true,tempo:true,fps:30,op:.5,sc:1,tx:0,ty:0,tool:'none',color:'#ffd400',shapes:[],draft:null,recs:{},mine:{},slot:'iron-front',
+  A:{v:vA,url:null,marks:{},mir:false,rec:null},B:{v:vB,url:null,marks:{},mir:false,rec:null}};
 let playing=false,scrubbing=false,db=null;
 const IC_PLAY='<svg width="22" height="22" viewBox="0 0 22 22" aria-hidden="true"><path d="M6 3l13 8-13 8z" fill="currentColor"/></svg>';
 const IC_PAUSE='<svg width="22" height="22" viewBox="0 0 22 22" aria-hidden="true"><path d="M5 3h4v16H5zM13 3h4v16h-4z" fill="currentColor"/></svg>';
 
 /* storage */
-function openDB(){return new Promise(r=>{try{const q=indexedDB.open('swingcmp',1);q.onupgradeneeded=()=>q.result.createObjectStore('pros',{keyPath:'id'});q.onsuccess=()=>r(q.result);q.onerror=()=>r(null);q.onblocked=()=>r(null)}catch(e){r(null)}})}
+function openDB(){return new Promise(r=>{try{const q=indexedDB.open('swingcmp',2);
+  q.onupgradeneeded=()=>{const d=q.result;if(!d.objectStoreNames.contains('pros'))d.createObjectStore('pros',{keyPath:'id'});if(!d.objectStoreNames.contains('mine'))d.createObjectStore('mine',{keyPath:'id'})};
+  q.onsuccess=()=>{const d=q.result;d.onversionchange=()=>d.close();r(d)};q.onerror=()=>r(null);
+  q.onblocked=()=>{$('nB').textContent='ほかの画面でこのアプリが開いています。そちらを閉じると保存した動画が読み込まれます。'}}catch(e){r(null)}})}
 function req(q){return new Promise((r,j)=>{q.onsuccess=()=>r(q.result);q.onerror=()=>j(q.error)})}
-function st(m){return db.transaction('pros',m).objectStore('pros')}
-async function allPros(){if(!db)return[];try{return await req(st('readonly').getAll())}catch(e){return[]}}
-async function putPro(r){if(!db)return 'ブラウザの保存領域を開けませんでした';try{await req(st('readwrite').put(r));return true}catch(e){return (e&&(e.name||e.message))||'不明なエラー'}}
+function st(m,s){s=s||'pros';return db.transaction(s,m).objectStore(s)}
+async function allOf(s){if(!db)return[];try{return await req(st('readonly',s).getAll())}catch(e){return[]}}
+async function allPros(){return allOf('pros')}
+async function putTo(s,r){if(!db)return 'ブラウザの保存領域を開けませんでした';try{await req(st('readwrite',s).put(r));return true}catch(e){return (e&&(e.name||e.message))||'不明なエラー'}}
+async function putPro(r){return putTo('pros',r)}
 const recBlob=r=>r.blob||new Blob([r.buf],{type:r.type||'video/mp4'});
 let persistAsked=false;
-async function storeFile(id,f){if(!persistAsked){persistAsked=true;try{navigator.storage&&navigator.storage.persist&&await navigator.storage.persist()}catch(e){}}
+async function askPersist(){try{if(navigator.storage&&navigator.storage.persist&&!(await navigator.storage.persisted()))await navigator.storage.persist()}catch(e){}showPersist()}
+async function showPersist(){let p=false;try{p=navigator.storage&&navigator.storage.persisted&&await navigator.storage.persisted()}catch(e){}
+  $('pNote').textContent=p?'保存した動画は保護されています。このアプリで「消す」「上書きする」を選んだときと、ブラウザの「サイトのデータを削除」をしたとき以外は消えません。':
+    '登録した動画は、このアプリで「消す」「上書きする」を選ばない限り消しません。ただしブラウザの保護がまだ有効になっていないため、スマホの空き容量が極端に少なくなるとブラウザが消すことがあります。ホーム画面に追加して使うと保護が有効になりやすくなります。'}
+async function storeFile(id,f,kind){kind=kind||'pros';if(!persistAsked){persistAsked=true;askPersist()}
   let buf;try{buf=await f.arrayBuffer()}catch(e){return 'ファイルを読み込めませんでした('+((e&&e.name)||'')+')'}
-  const rec={id,name:(f.name||'お手本').normalize('NFC').replace(/\.[^.]+$/,''),buf,type:f.type||'video/mp4',marks:{},mir:false};S.recs[id]=rec;
-  const r=await putPro(rec);if(r===true){try{const back=await req(st('readonly').get(id));if(!back||!(back.buf||back.blob))return '保存後の確認に失敗しました'}catch(e){return '保存後の確認に失敗しました'}}return r}
-async function delPro(id){if(!db)return;try{await req(st('readwrite').delete(id))}catch(e){}}
+  const rec={id,name:(f.name||'動画').normalize('NFC').replace(/\.[^.]+$/,''),buf,type:f.type||'video/mp4',marks:{},mir:false};
+  const r=await putTo(kind,rec);if(r!==true)return r;
+  try{const back=await req(st('readonly',kind).get(id));if(!back||!(back.buf||back.blob))return '保存後の確認に失敗しました'}catch(e){return '保存後の確認に失敗しました'}
+  (kind==='pros'?S.recs:S.mine)[id]=rec;return true}
+async function delFrom(s,id){if(!db)return;try{await req(st('readwrite',s).delete(id))}catch(e){}}
+async function delPro(id){return delFrom('pros',id)}
+function ask(text,btns){return new Promise(res=>{$('askT').textContent=text;$('askB').innerHTML=btns.map((b,i)=>`<button data-i="${i}" class="${b.pri?'pri':''}">${esc(b.t)}</button>`).join('');$('ask').hidden=false;
+  $('askB').onclick=e=>{const x=e.target.closest('button');if(!x)return;$('ask').hidden=true;res(btns[+x.dataset.i].v)}})}
+const hasFile=r=>!!(r&&!r.yt);
+function slotOf(n){n=(n||'').normalize('NFC');const c=/ドライバー|driver/i.test(n)?'driver':/アイアン|iron/i.test(n)?'iron':null;const v=/正面|front|face/i.test(n)?'front':/後方|back|dtl|down/i.test(n)?'back':null;return c&&v?c+'-'+v:null}
+async function bulkStore(fs,kind,note){const map=kind==='pros'?S.recs:S.mine,label=kind==='pros'?'お手本':'自分の動画';const plan=new Map(),ng=[];
+  for(const f of fs){const n=(f.name||'').normalize('NFC');if(!isVideo(f)){ng.push((n||'(名前なし)')+'(動画ではありません)');continue}const id=slotOf(n);if(!id){ng.push(n||'(名前なし)');continue}plan.set(id,f)}
+  let ids=[...plan.keys()];const busy=ids.filter(id=>hasFile(map[id]));
+  if(busy.length){const a=await ask(`${label}の ${busy.map(slotName).join('、')} はすでに登録済みです。どうしますか？`,[{t:'上書きする',v:'all',pri:1},...(busy.length<ids.length?[{t:'空いている枠だけ登録',v:'empty'}]:[]),{t:'やめる',v:'no'}]);
+    if(a==='no'){note.textContent='登録をやめました。登録済みの動画はそのままです。';return false}if(a==='empty')ids=ids.filter(id=>!busy.includes(id))}
+  const ok=[],bad=[];note.textContent=ids.length+'本を登録中です…';
+  for(const id of ids){const r=await storeFile(id,plan.get(id),kind);if(r===true)ok.push(slotName(id));else bad.push(slotName(id)+': '+r)}
+  note.textContent=(ok.length?ok.join('、')+' に登録しました。':'')+(bad.length?' 保存できなかったもの → '+bad.join(' / '):'')+(ng.length?' 枠が分からなかったファイル名 → '+ng.join('、'):'')||'登録できるファイルがありませんでした。';return true}
 function lsGet(k){try{return localStorage.getItem(k)}catch(e){return null}}
 function lsSet(k,v){try{localStorage.setItem(k,v)}catch(e){}}
 
@@ -267,8 +307,28 @@ function parseYT(u){u=String(u).trim();const m=u.match(/(?:youtu\.be\/|[?&]v=|\/
 function setVideo(k,blob){const o=S[k];if(k==='B')noYT();pause();if(o.url&&o.url.startsWith('blob:'))URL.revokeObjectURL(o.url);o.url=URL.createObjectURL(blob);o.v.src=o.url;$('c'+k).classList.add('has')}
 vB.addEventListener('error',()=>{if(S.B.v===vB&&S.B.url){$('nB').textContent=slotName(S.slot)+'の保存済みの動画を読み込めませんでした。お手数ですが、もう一度登録してください。'}});
 for(const v of[vA,vB])v.addEventListener('loadedmetadata',()=>{v.currentTime=Math.min(.03,v.duration/2);syncF(true);renderAll()});
-function onA(e){const f=e.target.files[0];e.target.value='';if(!f)return;S.A.marks={};setVideo('A',f);$('nA').textContent='読み込み済み: '+(f.name||'撮影した動画');renderAll()}
-$('fA1').onchange=onA;$('fA2').onchange=onA;
+function loadMine(id){const r=S.mine[id];pause();
+  if(r){S.A.rec=r;S.A.marks=r.marks||{};S.A.mir=!!r.mir;setVideo('A',recBlob(r))}
+  else{S.A.rec=null;S.A.marks={};S.A.mir=false;if(S.A.url&&S.A.url.startsWith('blob:'))URL.revokeObjectURL(S.A.url);S.A.url=null;vA.removeAttribute('src');vA.load();$('cA').classList.remove('has')}}
+function saveA(){const r=S.A.rec;if(!r)return;r.marks=S.A.marks;r.mir=S.A.mir;putTo('mine',r)}
+async function onA(e){const f=e.target.files[0];e.target.value='';if(!f)return;const id=S.slot;
+  if(!isVideo(f)){$('nA').textContent='動画ファイルを選んでください。';return}
+  if(hasFile(S.mine[id])){const a=await ask(`自分の動画の ${slotName(id)} はすでに登録済みです(${S.mine[id].name})。新しい動画で上書きしますか？`,[{t:'上書きする',v:1,pri:1},{t:'やめる',v:0}]);
+    if(!a){$('nA').textContent='上書きをやめました。登録済みの動画はそのままです。';return}}
+  $('nA').textContent='登録中です…';const r=await storeFile(id,f,'mine');
+  $('nA').textContent=r===true?`自分の動画の ${slotName(id)} に登録しました。`:`保存できませんでした(${r})。`;if(r===true)loadMine(id);renderAll()}
+$('fA1').onchange=onA;$('fA2').onchange=onA;$('fA3').onchange=onA;
+$('fAbulk').onchange=async e=>{const fs=[...e.target.files];e.target.value='';if(!fs.length)return;await bulkStore(fs,'mine',$('nA'));loadMine(S.slot);renderAll()};
+function renderMySlots(){$('curSlotName').textContent=slotName(S.slot);
+  $('mySlots').innerHTML=SL.map(([id,c,v])=>{const r=S.mine[id],cur=S.slot===id;
+    return `<div class="slot ${cur?'cur':''}"><b>${c}・${v}</b><span>${r?'ファイル: '+esc(r.name):'未登録'}</span>
+    <div class="row"><button class="sm ${cur?'':'pri'}" data-myuse="${id}" ${cur?'disabled':''}>${cur?'表示中':'この枠を表示'}</button>
+    ${r?`<button class="sm" data-mydel="${id}">消す</button>`:''}</div></div>`}).join('')}
+$('mySlots').addEventListener('click',async e=>{const b=e.target.closest('button');if(!b)return;
+  if(b.dataset.myuse)return pickSlot(b.dataset.myuse);
+  if(b.dataset.mydel){const id=b.dataset.mydel,r=S.mine[id];if(!r)return;
+    const a=await ask(`自分の動画の ${slotName(id)}(${r.name})を消しますか？ 消した動画は元に戻せません。`,[{t:'消す',v:1,pri:1},{t:'やめる',v:0}]);if(!a)return;
+    await delFrom('mine',id);delete S.mine[id];if(S.slot===id)loadMine(id);$('nA').textContent=`自分の動画の ${slotName(id)} を消しました。`;renderAll()}});
 const SL=[['iron-front','アイアン','正面','iron swing face on'],['iron-back','アイアン','後方','iron swing down the line'],['driver-front','ドライバー','正面','driver swing face on'],['driver-back','ドライバー','後方','driver swing down the line']];
 const slotName=id=>{const s=SL.find(x=>x[0]===id);return s?s[1]+'・'+s[2]:''};
 function useRec(r){pause();S.B.rec=r;S.B.marks=r.marks||{};
@@ -279,7 +339,7 @@ function clearB(){pause();noYT();S.B.rec=null;S.B.marks={};if(S.B.url&&S.B.url.s
 const isYT=()=>S.B.v===YTA;
 const isVideo=f=>(f.type&&f.type.startsWith('video/'))||/\.(mp4|mov|m4v|webm|3gp|mkv)$/i.test(f.name||'');
 function saveB(){const r=S.B.rec;if(!r)return;r.marks=S.B.marks;r.mir=S.B.mir;putPro(r)}
-function pickSlot(id){S.slot=id;lsSet('swingcmp.slot',id);const r=S.recs[id];if(r)useRec(r);else clearB();renderAll()}
+function pickSlot(id){S.slot=id;lsSet('swingcmp.slot',id);loadMine(id);const r=S.recs[id];if(r)useRec(r);else clearB();renderAll()}
 function renderSlots(){const q=$('proName').value.trim()||'Rickie Fowler';
   $('slots').innerHTML=SL.map(([id,c,v,k])=>{const r=S.recs[id],cur=S.slot===id;
     const st=!r?'未登録':r.yt?(r.def?'初期のお手本: ':'YouTube: ')+esc(r.name):'ファイル: '+esc(r.name);
@@ -287,27 +347,28 @@ function renderSlots(){const q=$('proName').value.trim()||'Rickie Fowler';
     <div class="row"><button class="sm ${cur?'':'pri'}" data-use="${id}" ${r&&!cur?'':'disabled'}>${cur?'使用中':'これを使う'}</button>
     <label class="btn sm">ファイルを登録<input type="file" data-s="${id}"></label></div>
     <div class="ytin"><input data-u="${id}" placeholder="YouTubeのURLを貼る" aria-label="${c}・${v}のYouTube URL"><button class="sm" data-set="${id}">設定</button></div>
-    ${r&&!r.def?`<button class="sm" data-def="${id}">最初のお手本に戻す</button>`:''}
+    ${r&&!r.def?`<button class="sm" data-def="${id}">${hasFile(r)?'消して最初のお手本に戻す':'最初のお手本に戻す'}</button>`:''}
     <a href="https://www.youtube.com/results?search_query=${encodeURIComponent(q+' '+k+' slow motion')}" target="_blank" rel="noopener">YouTubeで探す</a>
     ${r&&r.yt?`<a href="https://www.youtube.com/watch?v=${esc(r.yt.v)}" target="_blank" rel="noopener">この動画をYouTubeで開く</a>`:''}</div>`}).join('')}
-$('fBulk').onchange=async e=>{const fs=[...e.target.files];e.target.value='';if(!fs.length){$('nB').textContent='ファイルが選ばれませんでした。';return}const ok=[],ng=[],bad=[];
-  $('nB').textContent=fs.length+'本を登録中です…';
-  for(const f of fs){const n=(f.name||'').normalize('NFC');const c=/ドライバー|driver/i.test(n)?'driver':/アイアン|iron/i.test(n)?'iron':null;const v=/正面|front|face/i.test(n)?'front':/後方|back|dtl|down/i.test(n)?'back':null;
-    if(!isVideo(f)){ng.push((n||'(名前なし)')+'(動画ではありません)');continue}
-    if(!c||!v){ng.push(n||'(名前なし)');continue}const id=c+'-'+v;const r=await storeFile(id,f);if(r===true)ok.push(slotName(id));else bad.push(slotName(id)+': '+r)}
-  $('nB').textContent=(ok.length?ok.join('、')+' に登録しました。':'')+(bad.length?' 保存できなかったもの → '+bad.join(' / '):'')+(ng.length?' 枠が分からなかったファイル名 → '+ng.join('、'):'');
-  S.slot=S.slot||'iron-front';const cur=S.slot;S.slot=null;pickSlot(cur)};
+$('fBulk').onchange=async e=>{const fs=[...e.target.files];e.target.value='';if(!fs.length){$('nB').textContent='ファイルが選ばれませんでした。';return}
+  await bulkStore(fs,'pros',$('nB'));S.slot=S.slot||'iron-front';const cur=S.slot;S.slot=null;pickSlot(cur)};
 $('slots').addEventListener('change',async e=>{const id=e.target.dataset.s,f=e.target.files&&e.target.files[0];if(!id||!f)return;
   if(!isVideo(f)){$('nB').textContent='動画ファイルを選んでください。';return}
-  $('nB').textContent='登録中です…';const r=await storeFile(id,f);$('nB').textContent=r===true?slotName(id)+'のお手本を保存しました。':slotName(id)+'を保存できませんでした('+r+')。';
+  if(hasFile(S.recs[id])){const a=await ask(`お手本の ${slotName(id)} はすでに登録済みです(${S.recs[id].name})。新しい動画で上書きしますか？`,[{t:'上書きする',v:1,pri:1},{t:'やめる',v:0}]);
+    if(!a){$('nB').textContent='上書きをやめました。登録済みの動画はそのままです。';return}}
+  $('nB').textContent='登録中です…';const r=await storeFile(id,f,'pros');$('nB').textContent=r===true?slotName(id)+'のお手本を保存しました。':slotName(id)+'を保存できませんでした('+r+')。';
   pickSlot(id)});
 $('slots').addEventListener('click',async e=>{const b=e.target.closest('button');if(!b)return;
   if(b.dataset.use)return pickSlot(b.dataset.use);
   if(b.dataset.set){const id=b.dataset.set,inp=document.querySelector(`input[data-u="${id}"]`),yt=parseYT(inp.value);
     if(!yt){$('nB').textContent='YouTubeのURLとして読み取れませんでした。動画ページのURLを貼ってください。';return}
+    if(hasFile(S.recs[id])){const a=await ask(`お手本の ${slotName(id)} には登録した動画(${S.recs[id].name})があります。YouTube動画に置き換えると、登録した動画は消えます。置き換えますか？`,[{t:'置き換える',v:1,pri:1},{t:'やめる',v:0}]);
+      if(!a){$('nB').textContent='置き換えをやめました。登録済みの動画はそのままです。';return}}
     const rec={id,name:yt.v+(yt.s?` (${yt.s}秒から)`:''),yt,marks:{},mir:false};S.recs[id]=rec;await putPro(rec);
     $('nB').textContent=slotName(id)+'のお手本をYouTube動画にしました。';S.slot=null;pickSlot(id);return}
-  if(b.dataset.def){const id=b.dataset.def;await delPro(id);S.recs[id]=defRec(id);$('nB').textContent=slotName(id)+'を最初のお手本に戻しました。';S.slot=null;pickSlot(id)}});
+  if(b.dataset.def){const id=b.dataset.def;
+    if(hasFile(S.recs[id])){const a=await ask(`お手本の ${slotName(id)} に登録した動画(${S.recs[id].name})を消して、最初のお手本(YouTube)に戻しますか？ 消した動画は元に戻せません。`,[{t:'消して戻す',v:1,pri:1},{t:'やめる',v:0}]);if(!a)return}
+    await delPro(id);S.recs[id]=defRec(id);$('nB').textContent=slotName(id)+'を最初のお手本に戻しました。';S.slot=null;pickSlot(id)}});
 $('proName').addEventListener('input',()=>{lsSet('swingcmp.name',$('proName').value);renderSlots()});
 $('clubSeg').onclick=e=>{const b=e.target.closest('button');if(b)pickSlot(b.dataset.v+'-'+S.slot.split('-')[1])};
 $('viewSeg').onclick=e=>{const b=e.target.closest('button');if(b)pickSlot(S.slot.split('-')[0]+'-'+b.dataset.v)};
@@ -360,14 +421,14 @@ $('tempo').onchange=e=>{S.tempo=e.target.checked;if(playing)pause();syncF(true);
 $('op').oninput=e=>{S.op=e.target.value/100;xf()};
 $('sc').oninput=e=>{S.sc=e.target.value/100;xf()};
 $('posReset').onclick=()=>{S.tx=S.ty=0;S.sc=1;$('sc').value=100;xf()};
-$('mA').onchange=e=>{S.A.mir=e.target.checked;xf()};
+$('mA').onchange=e=>{S.A.mir=e.target.checked;saveA();xf()};
 $('mB').onchange=e=>{S.B.mir=e.target.checked;saveB();xf()};
 $('toolSeg').onclick=e=>{const b=e.target.closest('button');if(!b)return;S.tool=b.dataset.v;S.draft=null;if(S.tool!=='none'&&playing)pause();draw();renderAll()};
 $('colSeg').onclick=e=>{const b=e.target.closest('button');if(!b)return;S.color=b.dataset.v;lsSet('swingcmp.color',S.color);renderAll()};
 $('undo').onclick=()=>{if(S.draft)S.draft=null;else S.shapes.pop();draw()};
 $('clr').onclick=()=>{S.shapes=[];S.draft=null;draw()};
-$('phs').onclick=e=>{const b=e.target.closest('button');if(!b)return;const o=S[S.solo];if(!o.url)return;pause();o.marks[b.dataset.k]=o.v.currentTime;if(S.solo==='B')saveB();renderAll()};
-$('clrMarks').onclick=()=>{const o=S[S.solo];o.marks={};if(S.solo==='B')saveB();renderAll()};
+$('phs').onclick=e=>{const b=e.target.closest('button');if(!b)return;const o=S[S.solo];if(!o.url)return;pause();o.marks[b.dataset.k]=o.v.currentTime;if(S.solo==='B')saveB();else saveA();renderAll()};
+$('clrMarks').onclick=()=>{const o=S[S.solo];o.marks={};if(S.solo==='B')saveB();else saveA();renderAll()};
 $('ticks').onclick=e=>{const b=e.target.closest('button');if(b)seekM(+b.dataset.t)};
 $('jumps').onclick=e=>{const b=e.target.closest('button');if(!b)return;const t=mmarks()[b.dataset.k];if(t!=null)seekM(t)};
 
@@ -412,7 +473,7 @@ function renderAll(){
   for(const t of['load','mark','cmp'])$('p-'+t).hidden=S.tab!==t;
   const press=(id,v)=>{for(const b of $(id).children)b.setAttribute('aria-pressed',b.dataset.v===String(v))};
   press('rateSeg',S.rate);press('soloSeg',S.solo);press('laySeg',S.lay);press('toolSeg',S.tool);
-  press('clubSeg',S.slot.split('-')[0]);press('viewSeg',S.slot.split('-')[1]);renderSlots();
+  press('clubSeg',S.slot.split('-')[0]);press('viewSeg',S.slot.split('-')[1]);renderSlots();renderMySlots();
   $('tagB').textContent='お手本 '+slotName(S.slot);
   $('emptyB').innerHTML=esc(slotName(S.slot))+'のお手本がまだありません<br>下の「1 動画」から登録';
   const o=S[S.solo];
@@ -451,9 +512,19 @@ window.addEventListener('online',()=>{if(S.B.v===YTA&&!YTA.api)ytLoad()});
   const sl=lsGet('swingcmp.slot');if(SL.some(x=>x[0]===sl))S.slot=sl;const cl=lsGet('swingcmp.color');if(cl&&/^#[0-9a-f]{6}$/i.test(cl))S.color=cl;const nm=lsGet('swingcmp.name');if(nm)$('proName').value=nm;
   renderAll();requestAnimationFrame(tick);
   db=await openDB();for(const r of await allPros())if(SL.some(x=>x[0]===r.id))S.recs[r.id]=r;
+  for(const r of await allOf('mine'))if(SL.some(x=>x[0]===r.id))S.mine[r.id]=r;
+  loadMine(S.slot);askPersist();
   for(const[id]of SL)if(!S.recs[id]||(S.recs[id].def&&!isCurDef(S.recs[id])))S.recs[id]=defRec(id);
   if(S.recs[S.slot])useRec(S.recs[S.slot]);else renderAll();
-  if(!db)$('nB').textContent='この環境ではお手本を保存できないため、開くたびに登録が必要です。'})();
+  if(!db)$('nB').textContent='この環境ではお手本を保存できないため、開くたびに登録が必要です。';
+  takeInbox()})();
+async function takeInbox(){if(!('caches' in window))return;let c,ks;try{c=await caches.open('swingcmp-inbox');ks=await c.keys()}catch(e){return}
+  if(/[?&]shared=1/.test(location.search))history.replaceState(null,'',location.pathname);if(!ks.length)return;
+  const fs=[];for(const k of ks){const r=await c.match(k);if(!r)continue;const b=await r.blob();fs.push(new File([b],decodeURIComponent(r.headers.get('X-Name')||'video.mp4'),{type:b.type||'video/mp4'}))}
+  S.tab='load';renderAll();const a=await ask(`ほかのアプリから動画が${fs.length}本届きました(${fs.map(f=>f.name.normalize('NFC')).join('、')})。どちらに登録しますか？`,[{t:'お手本に登録',v:'pros',pri:1},{t:'自分の動画に登録',v:'mine'},{t:'登録しない',v:'no'}]);
+  if(a!=='no'){if(!db){$('nB').textContent='この環境では保存できません。';return}const done=await bulkStore(fs,a,a==='pros'?$('nB'):$('nA'));if(!done)return;
+    if(a==='pros'){const cur=S.slot;S.slot=null;pickSlot(cur)}else{loadMine(S.slot);renderAll()}}
+  for(const k of ks)try{await c.delete(k)}catch(e){}}
 }
 </script>
 </body>
