@@ -32,10 +32,12 @@
           "name": "videos",
           "accept": [
             "video/*",
+            "application/zip",
             ".mp4",
             ".mov",
             ".m4v",
-            ".webm"
+            ".webm",
+            ".zip"
           ]
         }
       ]

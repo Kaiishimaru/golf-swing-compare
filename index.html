@@ -184,6 +184,13 @@ input[type=range].sl{width:100%;accent-color:var(--g2)}
   <div class="box">
     <h2>保存について</h2>
     <p class="note" id="pNote">確認中…</p>
+    <p class="note">Chromeの「閲覧データの削除」で「Cookieとサイトデータ」を消すと、ブラウザの仕組み上、このアプリに保存した動画と印も消えます。<b>バックアップをドライブに保存しておけば、消えたあとも1回で元に戻せます。</b>動画を登録したり印をつけたりしたら、バックアップを作り直してください。</p>
+    <div class="row"><button id="bkMake" class="pri">バックアップを作る</button><button id="bkShare" class="pri" hidden>ドライブに保存(共有)</button><button id="bkDl" hidden>端末にダウンロード</button><label class="btn">バックアップから戻す<input type="file" id="bkIn"></label></div>
+    <p class="note" id="bkNote"></p>
+    <details class="note"><summary><b>バックアップの使い方</b></summary>
+      <p><b>保存</b>: 「バックアップを作る」→「ドライブに保存(共有)」→ 共有先で「ドライブ」(「ドライブに保存」)を選び、保存先フォルダ(例: ゴルフお手本)を選びます。</p>
+      <p><b>戻す</b>: Googleドライブアプリでバックアップのファイル(スイング比較_バックアップ_日付.zip)を長押し →「共有」→「スイング比較」。または「端末にダウンロード」で保存したファイルを「バックアップから戻す」で選びます。</p>
+      <p>Chromeのデータを消すときに「Cookieとサイトデータ」のチェックを外せば、アプリのデータは消えません。</p></details>
   </div>
   <div class="box">
     <h2>撮り方のコツ</h2>
@@ -519,11 +526,66 @@ window.addEventListener('online',()=>{if(S.B.v===YTA&&!YTA.api)ytLoad()});
   for(const[id]of SL)if(!S.recs[id]||(S.recs[id].def&&!isCurDef(S.recs[id])))S.recs[id]=defRec(id);
   if(S.recs[S.slot])useRec(S.recs[S.slot]);else renderAll();
   if(!db)$('nB').textContent='この環境ではお手本を保存できないため、開くたびに登録が必要です。';
+  if(!Object.values(S.mine).length&&!Object.values(S.recs).some(hasFile))$('bkNote').textContent='保存された動画がありません。以前バックアップを作っていれば、「バックアップから戻す」で元に戻せます。';
+  else{const t=lsGet('swingcmp.bak');$('bkNote').textContent=t?'最後にバックアップを保存した日時: '+t:'まだバックアップを作っていません。'}
   takeInbox()})();
+/* backup (zip, no compression) */
+const CRC=(()=>{const t=new Uint32Array(256);for(let n=0;n<256;n++){let c=n;for(let k=0;k<8;k++)c=c&1?0xEDB88320^(c>>>1):c>>>1;t[n]=c>>>0}return t})();
+function crc32(u){let c=0xFFFFFFFF;for(let i=0;i<u.length;i++)c=CRC[(c^u[i])&255]^(c>>>8);return(c^0xFFFFFFFF)>>>0}
+function makeZip(ents){const parts=[],cd=[];let off=0;const enc=new TextEncoder();
+  for(const e of ents){const nm=enc.encode(e.name),d=e.data,crc=crc32(d),h=new DataView(new ArrayBuffer(30));
+    h.setUint32(0,0x04034b50,true);h.setUint16(4,20,true);h.setUint16(6,0x800,true);h.setUint16(12,33,true);h.setUint32(14,crc,true);h.setUint32(18,d.length,true);h.setUint32(22,d.length,true);h.setUint16(26,nm.length,true);
+    parts.push(h.buffer,nm,d);const c=new DataView(new ArrayBuffer(46));
+    c.setUint32(0,0x02014b50,true);c.setUint16(4,20,true);c.setUint16(6,20,true);c.setUint16(8,0x800,true);c.setUint16(14,33,true);c.setUint32(16,crc,true);c.setUint32(20,d.length,true);c.setUint32(24,d.length,true);c.setUint16(28,nm.length,true);c.setUint32(42,off,true);
+    cd.push(c.buffer,nm);off+=30+nm.length+d.length}
+  const cdSize=cd.reduce((a,b)=>a+b.byteLength,0),z=new DataView(new ArrayBuffer(22));
+  z.setUint32(0,0x06054b50,true);z.setUint16(8,ents.length,true);z.setUint16(10,ents.length,true);z.setUint32(12,cdSize,true);z.setUint32(16,off,true);
+  return new Blob([...parts,...cd,z.buffer],{type:'application/zip'})}
+async function readZip(f){const tl=Math.min(f.size,65557),t=new DataView(await f.slice(f.size-tl).arrayBuffer());let e=-1;
+  for(let i=tl-22;i>=0;i--)if(t.getUint32(i,true)===0x06054b50){e=i;break}if(e<0)return null;
+  const n=t.getUint16(e+10,true),cs=t.getUint32(e+12,true),co=t.getUint32(e+16,true),c=new DataView(await f.slice(co,co+cs).arrayBuffer()),dec=new TextDecoder(),out={};let q=0;
+  for(let k=0;k<n;k++){if(c.getUint32(q,true)!==0x02014b50)return null;const m=c.getUint16(q+10,true),sz=c.getUint32(q+20,true),nl=c.getUint16(q+28,true),el=c.getUint16(q+30,true),cl=c.getUint16(q+32,true),lo=c.getUint32(q+42,true);
+    const name=dec.decode(new Uint8Array(c.buffer,c.byteOffset+q+46,nl));q+=46+nl+el+cl;if(m!==0)continue;
+    const h=new DataView(await f.slice(lo,lo+30).arrayBuffer()),st0=lo+30+h.getUint16(26,true)+h.getUint16(28,true);out[name]=f.slice(st0,st0+sz)}
+  return out}
+let bkFile=null;
+const bkName=()=>{const d=new Date(),z=x=>String(x).padStart(2,'0');return`スイング比較_バックアップ_${d.getFullYear()}-${z(d.getMonth()+1)}-${z(d.getDate())}_${z(d.getHours())}${z(d.getMinutes())}.zip`};
+$('bkMake').onclick=async()=>{const n=$('bkNote');if(!db){n.textContent='保存領域を開けないため、バックアップを作れません。';return}
+  $('bkShare').hidden=$('bkDl').hidden=true;n.textContent='バックアップを作っています…';
+  try{const meta={app:'swingcmp',ver:1,date:new Date().toISOString(),pros:[],mine:[]},ents=[];let nf=0;
+    for(const kind of['pros','mine'])for(const r of await allOf(kind)){if(!SL.some(x=>x[0]===r.id))continue;const m={id:r.id,name:r.name,type:r.type,marks:r.marks||{},mir:!!r.mir};
+      if(r.yt){m.yt=r.yt;if(r.def)m.def=true}else{const buf=r.buf||(r.blob&&await r.blob.arrayBuffer());if(!buf)continue;m.file=kind+'/'+r.id+'.bin';ents.push({name:m.file,data:new Uint8Array(buf)});nf++}
+      meta[kind].push(m)}
+    if(!meta.pros.length&&!meta.mine.length){n.textContent='保存されている動画や印がまだありません。';return}
+    ents.unshift({name:'data.json',data:new TextEncoder().encode(JSON.stringify(meta))});
+    const b=makeZip(ents);bkFile=new File([b],bkName(),{type:'application/zip'});
+    const canSh=!!(navigator.canShare&&navigator.canShare({files:[bkFile]}));$('bkShare').hidden=!canSh;$('bkDl').hidden=false;
+    n.textContent=`バックアップができました(動画${nf}本、${(b.size/1048576).toFixed(1)}MB)。`+(canSh?'「ドライブに保存(共有)」を押して、共有先で「ドライブ」を選んでください。':'「端末にダウンロード」を押して保存し、ドライブにアップロードしてください。')}
+  catch(e){n.textContent='バックアップを作れませんでした('+((e&&(e.name||e.message))||'')+')。'}};
+$('bkShare').onclick=async()=>{if(!bkFile)return;try{await navigator.share({files:[bkFile],title:bkFile.name});lsSet('swingcmp.bak',new Date().toLocaleString('ja-JP'));$('bkNote').textContent='共有先に送りました。ドライブにファイル「'+bkFile.name+'」があるか確認してください。'}catch(e){if(e&&e.name==='AbortError')$('bkNote').textContent='保存をやめました。もう一度「ドライブに保存(共有)」を押せます。';else $('bkNote').textContent='共有できませんでした。「端末にダウンロード」を使ってください。'}};
+$('bkDl').onclick=()=>{if(!bkFile)return;const a=document.createElement('a'),u=URL.createObjectURL(bkFile);a.href=u;a.download=bkFile.name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),60000);lsSet('swingcmp.bak',new Date().toLocaleString('ja-JP'));
+  $('bkNote').textContent='「ダウンロード」フォルダに保存しました。ドライブにもアップロードしておくと安心です。'};
+$('bkIn').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(f)await restoreFrom(f)};
+const isZip=f=>/zip/.test(f.type||'')||/\.zip$/i.test(f.name||'');
+async function restoreFrom(f){const n=$('bkNote');if(!db){n.textContent='保存領域を開けないため、戻せません。';return}n.textContent='バックアップを読み込んでいます…';
+  let z,meta;try{z=await readZip(f);meta=z&&z['data.json']&&JSON.parse(await z['data.json'].text())}catch(e){}
+  if(!meta||meta.app!=='swingcmp'){n.textContent='このファイルはスイング比較のバックアップではないようです。';return}
+  const items=[];for(const kind of['pros','mine'])for(const m of meta[kind]||[])if(SL.some(x=>x[0]===m.id))items.push([kind,m]);
+  const label=k=>k==='pros'?'お手本':'自分の動画',map=k=>k==='pros'?S.recs:S.mine;
+  let todo=items;const busy=items.filter(([k,m])=>hasFile(map(k)[m.id]));
+  if(busy.length){const a=await ask(`いま登録されている ${busy.map(([k,m])=>label(k)+'の'+slotName(m.id)).join('、')} は、バックアップの内容で上書きされます。どうしますか？`,[{t:'上書きして戻す',v:'all',pri:1},{t:'空いている枠だけ戻す',v:'empty'},{t:'やめる',v:'no'}]);
+    if(a==='no'){n.textContent='戻すのをやめました。いまの動画はそのままです。';return}if(a==='empty')todo=items.filter(x=>!busy.includes(x))}
+  const ok=[],bad=[];for(const[k,m]of todo){const r={id:m.id,name:m.name,type:m.type||'video/mp4',marks:m.marks||{},mir:!!m.mir};
+    if(m.yt){r.yt=m.yt;if(m.def)r.def=true}else{const b=z[m.file];if(!b){bad.push(label(k)+'の'+slotName(m.id));continue}r.buf=await b.arrayBuffer()}
+    const res=await putTo(k,r);if(res===true){map(k)[m.id]=r;if(r.buf)ok.push(label(k)+'の'+slotName(m.id))}else bad.push(label(k)+'の'+slotName(m.id)+'('+res+')')}
+  for(const[id]of SL)if(!S.recs[id]||(S.recs[id].def&&!isCurDef(S.recs[id])))S.recs[id]=defRec(id);
+  askPersist();const cur=S.slot;S.slot=null;pickSlot(cur);
+  n.textContent='バックアップから戻しました。'+(ok.length?'動画: '+ok.join('、')+'。':'')+'印も戻っています。'+(bad.length?' 戻せなかったもの → '+bad.join('、'):'')}
 async function takeInbox(){if(!('caches' in window))return;let c,ks;try{c=await caches.open('swingcmp-inbox');ks=await c.keys()}catch(e){return}
   if(/[?&]shared=1/.test(location.search))history.replaceState(null,'',location.pathname);if(!ks.length)return;
-  const fs=[];for(const k of ks){const r=await c.match(k);if(!r)continue;const b=await r.blob();fs.push(new File([b],decodeURIComponent(r.headers.get('X-Name')||'video.mp4'),{type:b.type||'video/mp4'}))}
-  S.tab='load';renderAll();const a=await ask(`ほかのアプリから動画が${fs.length}本届きました(${fs.map(f=>f.name.normalize('NFC')).join('、')})。どちらに登録しますか？`,[{t:'お手本に登録',v:'pros',pri:1},{t:'自分の動画に登録',v:'mine'},{t:'登録しない',v:'no'}]);
+  let fs=[];for(const k of ks){const r=await c.match(k);if(!r)continue;const b=await r.blob();fs.push(new File([b],decodeURIComponent(r.headers.get('X-Name')||'video.mp4'),{type:b.type||'video/mp4'}))}
+  S.tab='load';renderAll();for(const k of ks)try{await c.delete(k)}catch(e){}
+  for(const f of fs.filter(isZip))await restoreFrom(f);fs=fs.filter(f=>!isZip(f));if(!fs.length)return;const a=await ask(`ほかのアプリから動画が${fs.length}本届きました(${fs.map(f=>f.name.normalize('NFC')).join('、')})。どちらに登録しますか？`,[{t:'お手本に登録',v:'pros',pri:1},{t:'自分の動画に登録',v:'mine'},{t:'登録しない',v:'no'}]);
   if(a!=='no'){if(!db){$('nB').textContent='この環境では保存できません。';return}const done=await bulkStore(fs,a,a==='pros'?$('nB'):$('nA'));if(!done)return;
     if(a==='pros'){const cur=S.slot;S.slot=null;pickSlot(cur)}else{loadMine(S.slot);renderAll()}}
   for(const k of ks)try{await c.delete(k)}catch(e){}}
