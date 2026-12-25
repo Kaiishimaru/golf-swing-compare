@@ -1,5 +1,5 @@
 // Offline support: keep the app shell cached; always try the network first so updates show up.
-const CACHE = 'swingcmp-v1';
+const CACHE = 'swingcmp-v2';
 const SHELL = ['./', './index.html', './manifest.webmanifest', './icon-192.png', './icon-512.png', './apple-touch-icon.png'];
 
 self.addEventListener('install', e => {
